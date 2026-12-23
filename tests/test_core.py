@@ -132,6 +132,16 @@ def test_landuse_metrics_weighted():
     assert m.res_share == pytest.approx(0.5) and m.park_share == pytest.approx(0.25)
 
 
+def test_park_share_counts_parks_only():
+    cells = density.cells_frame(["0_0"])
+    kinds = ["PARK", "OPEN SPACE", "BUSINESS PARK", "RESERVE SITE", "BUSINESS PARK - WHITE"]
+    lu = gpd.GeoDataFrame({"LU_DESC": kinds, "GPR": ["EVA", "EVA", "2.5", "EVA", "3.0"]},
+                          geometry=[box(50 * k, 0, 50 * (k + 1), 250) for k in range(5)], crs=3414)
+    m = density.landuse_metrics(cells, lu).loc["0_0"]
+    assert m.park_share == pytest.approx(0.4) and m.reserve_share == pytest.approx(0.2)
+    assert m.gfa_intensity == pytest.approx(0.2 * 2.5 + 0.2 * 3.0)
+
+
 def test_coverage_clips_to_cell():
     cells = density.cells_frame(["0_0", "1_0"])
     fp = gpd.GeoDataFrame(geometry=[box(200, 0, 300, 50)], crs=3414)

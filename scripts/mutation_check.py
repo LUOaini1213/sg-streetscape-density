@@ -27,6 +27,8 @@ MUTANTS = [
     ("ssd/density.py", 'return (pieces.groupby("cell").a.sum() / area)',
      'return (pieces.groupby("cell").a.count() / area)'),
     ("ssd/density.py", 'str(v).strip().upper() == "LND"', 'str(v).strip().upper() == "EVA"'),
+    ("ssd/density.py", '"park_share": "^(?:PARK|OPEN SPACE)$"', '"park_share": "PARK|OPEN SPACE"'),
+    ("ssd/density.py", '"park_share": "^(?:PARK|OPEN SPACE)$"', '"park_share": "^(?:PARK|OPEN SPACE|RESERVE SITE)$"'),
     ("ssd/pairwise.py", "winner = np.where(y == 1, i, j)", "winner = np.where(y == 1, j, i)"),
     ("ssd/pairwise.py", "mu[l] -= var[l] / c * v", "mu[l] += var[l] / c * v"),
     ("ssd/pairwise.py", "(latent[i] - latent[j])", "(latent[j] - latent[i])"),

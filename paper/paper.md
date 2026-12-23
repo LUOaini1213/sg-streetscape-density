@@ -23,10 +23,10 @@ and how one would test whether greenery makes density feel less crowded.
 * **Density link.** Planned floor-area intensity from the URA Master Plan 2019
   is associated with more building façade in view and with less greenery.
   The adjusted GVI slope per unit log intensity is
-  <!--n:win_gvi_adjusted_b-->-0.080<!--/n--> in the dataset window (mixed
-  model) and <!--n:isl_gvi_adjusted_b-->-0.060<!--/n--> island-wide. Park
-  land confounds this strongly, the window result depends on how images are
-  weighted, and density explains little held-out variance.
+  <!--n:win_gvi_adjusted_b-->-0.113<!--/n--> in the dataset window (mixed
+  model) and <!--n:isl_gvi_adjusted_b-->-0.053<!--/n--> island-wide. Park
+  land confounds this strongly, the window result depends on image weights and on
+  whether undeveloped reserve land is controlled for, and density explains little held-out variance.
 * **Survey design.** We specify a pairwise-comparison survey with Bradley–Terry
   scoring and a simulated power analysis. No responses have been collected.
 
@@ -52,7 +52,7 @@ answer, it designs (but does not run) a survey.
 release (CC BY-SA 4.0) with DuckDB HTTP range reads: segmentation pixel
 counts, GVI/SVI, contextual labels, perception predictions and OSM road
 attributes. There are <!--n:gs_sg_images-->22,327<!--/n--> images. All of them
-lie within ~2.4 km of the city reference point, covering parts of Tanglin,
+lie in one ~2.4 × 2.4 km box, covering parts of Tanglin,
 Queenstown and Bukit Timah. Mapillary images need a token and were not
 downloaded. KartaView images are public.
 
@@ -89,7 +89,8 @@ Bland–Altman limits.
 **Spatial unit and density.** We used a 250 m square grid in SVY21. The GFA
 intensity of a cell is Σ(GPR × parcel area) / cell area. Landed-housing
 parcels ("LND", which have no numeric GPR) are assigned 1.4; a sensitivity run
-excludes them. Parcels with GPR "EVA" or "SDP", parks and roads contribute
+excludes them. Park/open-space share counts the land-use classes PARK and OPEN SPACE
+only; RESERVE SITE (use not yet decided) enters as a separate sensitivity covariate. Parcels with GPR "EVA" or "SDP", parks and roads contribute
 zero. Covariates: park/open-space, residential and road land shares, and HDB
 footprint coverage.
 
@@ -101,7 +102,8 @@ footprint coverage.
   platform, source, side view, major road and year. Robustness checks are
   image-level OLS with cell-clustered SEs and the no-landed variant.
 * *Tier B* (island-wide, our values): image-level OLS with SEs clustered by
-  2 km block.
+  2 km block. A sensitivity run drops <!--n:isl_reuploads-->114<!--/n--> photos that repeat another photo's
+  timestamp and coordinates and <!--n:isl_non_street-->77<!--/n--> tunnel, covered-car-park, indoor or unusable photos.
 * *Both tiers:* cell-level OLS feature sets were compared by spatially blocked
   5-fold CV (whole 500 m or 2 km blocks held out, 10 fold assignments). We
   report residual Moran's I on 6-nearest-neighbour weights with permutation
@@ -115,11 +117,12 @@ has two stages:
 
 1. Bradley–Terry scores (Hunter's MM algorithm with a weak prior), with
    TrueSkill as a check.
-2. OLS of the scene scores on z(GVI) and z(density), with inference at the
+2. OLS of the scene scores on z(GVI), z(SVI) and z(density), with inference at the
    scene level.
 
-Power was estimated by simulating that exact pipeline under the
-pre-registered generative model.
+Power was estimated by simulating that pipeline without the z(SVI) term. GVI and SVI
+are negatively correlated across the 40 scenes, so the planned regression with both
+terms has less power for GVI than the simulated one.
 
 ## 4. Results
 
@@ -142,36 +145,38 @@ not be pooled across models.
 <!--n:win_cells-->110<!--/n--> cells).
 
 * *Building share.* The adjusted mixed-model slope on log(1 + GFA intensity)
-  is <!--n:win_building_share_adjusted_b-->+0.063<!--/n-->
-  <!--n:win_building_share_adjusted_ci-->[+0.033, +0.092]<!--/n-->.
-* *GVI.* The slope is <!--n:win_gvi_adjusted_b-->-0.080<!--/n-->
-  <!--n:win_gvi_adjusted_ci-->[-0.139, -0.021]<!--/n-->. It weakens to
-  <!--n:win_gvi_adjusted_ols_clustered_b-->-0.009<!--/n-->
-  <!--n:win_gvi_adjusted_ols_clustered_ci-->[-0.089, +0.071]<!--/n--> when images
-  rather than cells carry equal weight. The negative GVI association is thus
-  driven by between-cell contrasts and is not robust to the weighting.
-* *SVI.* No association: <!--n:win_svi_adjusted_b-->-0.012<!--/n-->
-  <!--n:win_svi_adjusted_ci-->[-0.045, +0.021]<!--/n-->.
+  is <!--n:win_building_share_adjusted_b-->+0.078<!--/n-->
+  <!--n:win_building_share_adjusted_ci-->[+0.050, +0.107]<!--/n-->.
+* *GVI.* The slope is <!--n:win_gvi_adjusted_b-->-0.113<!--/n-->
+  <!--n:win_gvi_adjusted_ci-->[-0.168, -0.058]<!--/n-->, and
+  <!--n:win_gvi_adjusted_ols_clustered_b-->-0.089<!--/n--> <!--n:win_gvi_adjusted_ols_clustered_ci-->[-0.177, -0.000]<!--/n--> when images rather than cells carry
+  equal weight. With reserve-site share as an extra control the two become
+  <!--n:win_gvi_adjusted_reserve_b-->-0.089<!--/n--> <!--n:win_gvi_adjusted_reserve_ci-->[-0.147, -0.031]<!--/n--> and <!--n:win_gvi_adjusted_reserve_ols_clustered_b-->-0.022<!--/n--> <!--n:win_gvi_adjusted_reserve_ols_clustered_ci-->[-0.108, +0.065]<!--/n-->.
+  The negative GVI association in the window is thus not robust to
+  weighting once undeveloped land is held constant.
+* *SVI.* No clear association: <!--n:win_svi_adjusted_b-->-0.000<!--/n-->
+  <!--n:win_svi_adjusted_ci-->[-0.030, +0.030]<!--/n-->.
 * *Out of sample.* Density alone explains
   <!--n:win_building_share_cv_density-->0.28<!--/n--> of held-out variance in
   building share but only <!--n:win_gvi_cv_density-->0.13<!--/n--> in GVI.
   Land-use and image controls raise GVI to
-  <!--n:win_gvi_cv_density_controls-->0.37<!--/n-->.
+  <!--n:win_gvi_cv_density_controls-->0.36<!--/n-->; the image controls alone reach <!--n:win_gvi_cv_view_controls-->0.32<!--/n-->.
 * *Park confounding.* Density and park share correlate at
-  r = <!--n:win_corr_park-->-0.69<!--/n-->.
+  r = <!--n:win_corr_park-->-0.56<!--/n-->.
 
 **Density, Tier B** (<!--n:isl_images-->2,580<!--/n--> images). The adjusted
-slopes are <!--n:isl_building_share_adjusted_b-->+0.068<!--/n-->
-<!--n:isl_building_share_adjusted_ci-->[+0.040, +0.096]<!--/n--> for building
-share, <!--n:isl_gvi_adjusted_b-->-0.060<!--/n-->
-<!--n:isl_gvi_adjusted_ci-->[-0.088, -0.032]<!--/n--> for GVI and
-<!--n:isl_svi_adjusted_b-->-0.015<!--/n-->
-<!--n:isl_svi_adjusted_ci-->[-0.052, +0.022]<!--/n--> for SVI. In blocked CV,
+slopes are <!--n:isl_building_share_adjusted_b-->+0.067<!--/n-->
+<!--n:isl_building_share_adjusted_ci-->[+0.041, +0.094]<!--/n--> for building
+share, <!--n:isl_gvi_adjusted_b-->-0.053<!--/n-->
+<!--n:isl_gvi_adjusted_ci-->[-0.081, -0.024]<!--/n--> for GVI and
+<!--n:isl_svi_adjusted_b-->-0.017<!--/n-->
+<!--n:isl_svi_adjusted_ci-->[-0.051, +0.017]<!--/n--> for SVI. Dropping repeated and non-street
+photos gives <!--n:isl_building_share_adjusted_clean_b-->+0.066<!--/n-->, <!--n:isl_gvi_adjusted_clean_b-->-0.056<!--/n--> and <!--n:isl_svi_adjusted_clean_b-->-0.018<!--/n-->. In blocked CV,
 density alone reaches R² <!--n:isl_building_share_cv_density-->0.11<!--/n-->
 for building share and <!--n:isl_gvi_cv_density-->0.01<!--/n--> for GVI.
 With one or two photos per cell, the slopes are well-estimated, but density
 predicts any single street view poorly. Residual Moran's I remains positive
-(GVI <!--n:isl_gvi_moran-->0.12<!--/n-->), which is why SEs are clustered and
+(GVI <!--n:isl_gvi_moran-->0.11<!--/n-->), which is why SEs are clustered and
 CV holds out whole 2 km blocks.
 
 ![Cell mean GVI against planned floor-area intensity, coloured by park share.](figures/density_gvi.png)
@@ -181,7 +186,9 @@ are greener than predicted (Tier A: from density plus image-composition
 controls; Tier B: from density alone): <!--n:win_soft_n-->15<!--/n--> of
 <!--n:win_soft_hi-->28<!--/n--> in Tier A and <!--n:isl_soft_n-->110<!--/n--> of
 <!--n:isl_soft_hi-->467<!--/n--> in Tier B (the latter also requiring
-median-or-better sky view). They are listed for visual inspection as possible
+median-or-better sky view). The counts carry no evidence themselves: about half of any
+group lies above a fitted line, and <!--n:isl_soft_indep-->118<!--/n--> Tier B cells would pass if the two filters
+were unrelated. They are listed for visual inspection as possible
 design precedents. They are not established precedents.
 
 **Survey power (simulated).** With a scene-level SD of 0.5 and 20 pairs per
@@ -190,8 +197,9 @@ respondent, an effect of 0.35 logit per SD of GVI is detected with probability
 <!--n:power_e35_n100_s05-->95%<!--/n--> at 100. At β = 0.2, power is
 <!--n:power_e20_n100_s05-->57%<!--/n--> at 100 and
 <!--n:power_e20_n200_s05-->66%<!--/n--> at 200 respondents. The false-positive rate
-under β = 0 is <!--n:power_e00_n100_s05-->1%<!--/n--> at 100 respondents. Power
-hardly grows with respondents. Scene-level appeal is shared by everyone, so
+under β = 0 is <!--n:power_e00_n100_s05-->1%<!--/n--> at 100 respondents. With 200
+simulated studies per cell, each figure is uncertain by up to about ±7 points. Power
+grows only slowly with respondents. Scene-level appeal is shared by everyone, so
 with 40 scenes it is the binding constraint, and at a scene-level SD of 1.0
 even β = 0.35 reaches only <!--n:power_e35_n100_s10-->49%<!--/n--> at 100
 respondents. The practical implication is to enlarge the stimulus set before
@@ -202,11 +210,13 @@ recruiting more people. Simulating larger stimulus sets is the next step.
 ## 5. Limitations
 
 * *Coverage and selection.* Global Streetscapes covers one 2.4 km window of
-  Singapore. KartaView imagery is volunteered dashcam footage concentrated on
-  roads, and the island-wide sample has at most two images per cell.
+  Singapore. KartaView imagery is crowdsourced dashcam footage concentrated on
+  roads; one fleet-mapping account took <!--n:gs_kv_top_account-->83%<!--/n--> of the dataset's KartaView photos here.
+  The island-wide sample has at most two images per cell, and it was not screened for
+  tunnels or car parks before the main models were fitted.
 * *Density measurement.* GPR is a planning control, not built floor area. The
-  landed-housing GPR of 1.4 is an assumption. "EVA" parcels (schools, civic
-  uses) are treated as zero.
+  landed-housing GPR of 1.4 is an assumption. "EVA" and "SDP" parcels (schools, civic
+  uses, but also some residential land) are treated as zero.
 * *Confounding.* Park land, road hierarchy, capture year and camera all
   co-vary with density. The models are associational.
 * *Segmentation.* We used thumbnails rather than full-resolution images.

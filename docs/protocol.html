@@ -220,8 +220,9 @@ density are not collinear in the stimulus set
 which reproduces the Global Streetscapes values on 477 overlapping
 images (README).</li>
 <li>Known limitations of the stimulus set: dashcam viewpoint (road, not
-pavement), mixed capture years (2015–2026), weather and time of day
-vary.</li>
+pavement), mixed capture years (2018–2021), weather and time of day
+vary. Scene s32 was taken inside a road tunnel, so it does not show its
+cell’s streetscape; replace it before any real run.</li>
 </ul>
 <h2 id="task-and-design">4. Task and design</h2>
 <ul>
@@ -241,9 +242,13 @@ only in a real deployment, after ethics review.</li>
 for scene-level appeal not explained by GVI or density (σ = 0.5 or 1.0),
 rater discrimination 1 + N(0, 0.3²), Bradley–Terry choice probabilities,
 200 simulated studies per cell. The analysis replicated in each
-simulated study is exactly the planned one (§6). The scene-level term
-u_i means that power is capped by the number of scenes, not only by the
-number of respondents.</p>
+simulated study is the planned one (§6) without its z(SVI) term, and
+with 20 random pairs instead of 19 plus a repeat. GVI and SVI are
+negatively correlated across the 40 scenes, so the planned regression
+has less power for β_GVI than this table shows; add the term when the
+simulation is re-run. The scene-level term u_i means that power is
+capped by the number of scenes, not only by the number of
+respondents.</p>
 <table style="width:100%;">
 <colgroup>
 <col style="width: 16%" />
@@ -330,11 +335,13 @@ number of respondents.</p>
 </tr>
 </tbody>
 </table>
-<p><strong>What the table shows.</strong> Power barely grows beyond
-25–50 respondents. With 40 scenes, the scene-level term u_i, which every
-respondent shares, is the binding constraint, not respondent noise. A
-small effect (β = 0.1) is never reliably detectable with this stimulus
-set. At σ = 1.0, even β = 0.35 is roughly a coin flip.</p>
+<p><strong>What the table shows.</strong> Each figure has a simulation
+error of up to about ±7 points. Power grows slowly with respondents at σ
+= 0.5 and not visibly at σ = 1.0. With 40 scenes, the scene-level term
+u_i, which every respondent shares, is the binding constraint, not
+respondent noise. A small effect (β = 0.1) is never reliably detectable
+with this stimulus set. At σ = 1.0, even β = 0.35 is roughly a coin
+flip.</p>
 <p><strong>Design decision (planned).</strong> The lever is the number
 of scenes.</p>
 <ul>

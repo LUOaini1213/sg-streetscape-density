@@ -16,8 +16,9 @@ CATEGORIES = {
     "sky": {"sky"},
     "building": {"building", "wall"},
 }
-# labels that are not scene content (camera mount / ego vehicle): excluded from
-# the denominator, mirroring how Global Streetscapes' 'Total' excludes unlabelled pixels.
+# labels that are not scene content (camera mount / ego vehicle). Optional: the published
+# numbers do NOT exclude them (06_segment.py calls shares() without `exclude`), because
+# Global Streetscapes' own denominator includes ego-vehicle pixels.
 EXCLUDE = {"car-mount", "ego-vehicle", "unlabeled", "unlabelled"}
 
 

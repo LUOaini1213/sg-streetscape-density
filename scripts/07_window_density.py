@@ -52,6 +52,8 @@ def main() -> None:
             "adjusted_ols_clustered": ols_clustered(pts, f"{y} ~ log_gfa + {ctrl}", "cell"),
             "adjusted_nolanded": mixed_model(pts.assign(log_gfa=np.log1p(pts.gfa_intensity_nolanded)),
                                              f"{y} ~ log_gfa + {ctrl}", "cell"),
+            "adjusted_reserve": mixed_model(pts, f"{y} ~ log_gfa + reserve_share + {ctrl}", "cell"),
+            "adjusted_reserve_ols_clustered": ols_clustered(pts, f"{y} ~ log_gfa + reserve_share + {ctrl}", "cell"),
         }
     # cell level
     agg = {y: "mean" for y in OUTCOMES + ["Safe", "Lively", "Beautiful", "Depressing", "walk", "kv",
@@ -60,6 +62,7 @@ def main() -> None:
     cells["log_gfa"] = np.log1p(cells.gfa_intensity)
     cells["block"] = cell_id(cells.cx.values, cells.cy.values, BLOCK_M)
     fsets = {"mean_only": [], "density": ["log_gfa", "hdb_coverage"],
+             "view_controls": ["walk", "kv", "side", "major_road"],
              "controls": ["park_share", "res_share", "walk", "kv", "side", "major_road"],
              "density+controls": ["log_gfa", "hdb_coverage", "park_share", "res_share", "walk", "kv",
                                   "side", "major_road"]}

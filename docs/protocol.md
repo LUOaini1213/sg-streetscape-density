@@ -40,7 +40,9 @@ repository (README, Tier A and Tier B) can only show as association.
 * GVI/SVI of each stimulus come from our Mask2Former re-segmentation, which
   reproduces the Global Streetscapes values on 477 overlapping images (README).
 * Known limitations of the stimulus set: dashcam viewpoint (road, not
-  pavement), mixed capture years (2015–2026), weather and time of day vary.
+  pavement), mixed capture years (2018–2021), weather and time of day vary. Scene
+  s32 was taken inside a road tunnel, so it does not show its cell's streetscape; replace it
+  before any real run.
 
 ## 4. Task and design
 
@@ -58,8 +60,10 @@ Generative model for the simulation: latent utility of scene *i* =
 β·z(GVI_i) − 0.3·z(density_i) + u_i, with u_i ~ N(0, σ²) for scene-level
 appeal not explained by GVI or density (σ = 0.5 or 1.0), rater discrimination
 1 + N(0, 0.3²), Bradley–Terry choice probabilities, 200 simulated studies per
-cell. The analysis replicated in each simulated study is exactly the planned
-one (§6). The scene-level term u_i means that power is capped by the number
+cell. The analysis replicated in each simulated study is the planned one (§6)
+without its z(SVI) term, and with 20 random pairs instead of 19 plus a repeat. GVI and
+SVI are negatively correlated across the 40 scenes, so the planned regression has less
+power for β_GVI than this table shows; add the term when the simulation is re-run. The scene-level term u_i means that power is capped by the number
 of scenes, not only by the number of respondents.
 
 | scene-level SD | β per SD of GVI | 25 | 50 | 100 | 200 respondents |
@@ -73,7 +77,8 @@ of scenes, not only by the number of respondents.
 | 1.0 | 0.20 | <!--n:power_e20_n25_s10-->18%<!--/n--> | <!--n:power_e20_n50_s10-->24%<!--/n--> | <!--n:power_e20_n100_s10-->22%<!--/n--> | <!--n:power_e20_n200_s10-->24%<!--/n--> |
 | 1.0 | 0.35 | <!--n:power_e35_n25_s10-->52%<!--/n--> | <!--n:power_e35_n50_s10-->58%<!--/n--> | <!--n:power_e35_n100_s10-->49%<!--/n--> | <!--n:power_e35_n200_s10-->51%<!--/n--> |
 
-**What the table shows.** Power barely grows beyond 25–50 respondents. With
+**What the table shows.** Each figure has a simulation error of up to about ±7 points.
+Power grows slowly with respondents at σ = 0.5 and not visibly at σ = 1.0. With
 40 scenes, the scene-level term u_i, which every respondent shares, is the
 binding constraint, not respondent noise. A small effect (β = 0.1) is never
 reliably detectable with this stimulus set. At σ = 1.0, even β = 0.35 is

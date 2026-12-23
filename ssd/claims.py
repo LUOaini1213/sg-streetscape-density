@@ -31,6 +31,7 @@ def registry(root: Path) -> dict[str, str]:
         "gs_sg_images": f"{pts['n_points_on_land']:,}",
         "gs_kv_images": f"{pts['n_kartaview']:,}",
         "gs_mly_images": f"{pts['n_mapillary']:,}",
+        "gs_kv_top_account": pct(pts["kv_top_account_share"]),
         "win_images_used": f"{win['n_images_used']:,}",
         "win_cells": str(win["n_cells"]),
         "win_blocks": str(win["n_blocks"]),
@@ -47,6 +48,13 @@ def registry(root: Path) -> dict[str, str]:
         "win_soft_n": str(win["softened"]["n_candidates"]),
         "win_soft_hi": str(win["softened"]["n_high_density"]),
         "isl_soft_n": str(isl["softened"]["n_candidates"]),
+        "isl_soft_indep": f"{isl['softened']['n_if_filters_independent']:.0f}",
+        "isl_reuploads": str(isl["n_reuploads"]),
+        "isl_non_street": str(isl["n_non_street"]),
+        "isl_tunnel": str(isl["n_non_street_by_label"]["tunnel"]),
+        "isl_car_park": str(isl["n_non_street_by_label"]["covered_car_park"]),
+        "isl_indoor": str(isl["n_non_street_by_label"]["indoor_or_unusable"]),
+        "isl_images_clean": f"{isl['n_images_clean']:,}",
         "isl_soft_hi": str(isl["softened"]["n_high_density"]),
     }
     for k in ("gvi", "svi", "building_share"):
@@ -56,7 +64,8 @@ def registry(root: Path) -> dict[str, str]:
             r[f"agree_{k}_{pair}_bias"] = f"{ag[k][pair]['bias']:+.3f}"
     wmap = {"gvi": "green_view_index", "svi": "sky_view_index", "building_share": "building_share"}
     for k, col in wmap.items():
-        for spec in ("density_only", "adjusted", "adjusted_nolanded", "adjusted_ols_clustered"):
+        for spec in ("density_only", "adjusted", "adjusted_nolanded", "adjusted_ols_clustered",
+                     "adjusted_reserve", "adjusted_reserve_ols_clustered"):
             m = win["mixed"][col][spec]
             r[f"win_{k}_{spec}_b"] = f"{m['params']['log_gfa']:+.3f}"
             r[f"win_{k}_{spec}_ci"] = f"[{m['ci_low']['log_gfa']:+.3f}, {m['ci_high']['log_gfa']:+.3f}]"
@@ -64,7 +73,7 @@ def registry(root: Path) -> dict[str, str]:
             r[f"win_{k}_cv_{fs.replace('+', '_')}"] = f2(v["cv_r2_mean"])
         r[f"win_{k}_moran"] = f2(win["cell_ols"][col]["resid_moran_i"])
         r[f"win_{k}_moran_p"] = f3(win["cell_ols"][col]["resid_moran_p"])
-        for spec in ("density_only", "adjusted"):
+        for spec in ("density_only", "adjusted", "adjusted_reserve", "adjusted_clean"):
             m = isl["image_level"][k][spec]
             r[f"isl_{k}_{spec}_b"] = f"{m['params']['log_gfa']:+.3f}"
             r[f"isl_{k}_{spec}_ci"] = f"[{m['ci_low']['log_gfa']:+.3f}, {m['ci_high']['log_gfa']:+.3f}]"

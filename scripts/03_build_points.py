@@ -28,7 +28,10 @@ SEED = 20261106
 
 def main() -> None:
     raw = pd.read_parquet("data/raw/gs_singapore.parquet")
-    kv = pd.read_parquet("data/raw/gs_singapore_kv.parquet")[["uuid", "kv_fileurlLTh", "kv_user", "kv_shotDate"]]
+    kv = pd.read_parquet("data/raw/gs_singapore_kv.parquet")
+    # contributor accounts are personal data: use them for one aggregate only, never write them out
+    top_account = kv.kv_user.value_counts(normalize=True).iloc[0]
+    kv = kv[["uuid", "kv_fileurlLTh", "kv_shotDate"]]
     pts = gpd.GeoDataFrame(raw[KEEP], geometry=gpd.points_from_xy(raw.lon, raw.lat), crs=4326).to_crs(3414)
     sz = gpd.read_file("data/raw/mp19_subzone.geojson").to_crs(3414)[["SUBZONE_N", "PLN_AREA_N", "REGION_N", "geometry"]]
     pts = gpd.sjoin(pts, sz, how="inner", predicate="within").drop(columns="index_right")
@@ -53,11 +56,12 @@ def main() -> None:
     cand = cand.iloc[rng.permutation(len(cand))]
     cand = cand.groupby(["cell", "sequence_id"]).head(2).groupby("cell").head(PER_CELL)
     sample = cand.iloc[rng.permutation(len(cand))[:SAMPLE_N]]
-    sample[["uuid", "orig_id", "kv_fileurlLTh", "kv_user", "kv_shotDate", "lat", "lon", "cell",
+    sample[["uuid", "orig_id", "kv_fileurlLTh", "kv_shotDate", "lat", "lon", "cell",
             "green_view_index", "sky_view_index", "building_share"]].to_csv(out / "kv_sample.csv", index=False)
     summary = {"n_raw_bbox": int(len(raw)), "n_points_on_land": int(len(df)),
                "n_kartaview": int((df.source == "KartaView").sum()),
                "n_mapillary": int((df.source == "Mapillary").sum()),
+               "kv_top_account_share": round(float(top_account), 4),
                "n_cells_with_images": int(df.cell.nunique()),
                "n_kv_sample_candidates": int(len(cand)), "n_kv_sample": int(len(sample))}
     Path("outputs").mkdir(exist_ok=True)
