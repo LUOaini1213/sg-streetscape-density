@@ -7,9 +7,12 @@ softer? Main findings and limits:
 * Re-running the dataset's segmentation on <!--n:agree_n-->477<!--/n--> photos reproduces its green view
   index (GVI; Lin's CCC <!--n:agree_gvi_gs_vs_m2f_ccc-->0.993<!--/n-->) and sky view index (<!--n:agree_svi_gs_vs_m2f_ccc-->0.999<!--/n-->).
 * Island-wide, one log unit more planned floor area goes with <!--n:isl_building_share_adjusted_b-->+0.067<!--/n--> building
-  share and <!--n:isl_gvi_adjusted_b-->-0.053<!--/n--> GVI in view (adjusted). Sky view shows no clear association.
-* Density alone predicts little: held-out R² is <!--n:isl_building_share_cv_density-->0.11<!--/n--> for building share and
-  <!--n:isl_gvi_cv_density-->0.01<!--/n--> for GVI.
+  share and <!--n:isl_gvi_adjusted_b-->-0.053<!--/n--> GVI in view (adjusted). Sky view shows no clear adjusted association.
+* In the dataset's own ~2.4 km window the GVI slope depends on the model: it is
+  <!--n:win_gvi_adjusted_b-->-0.113<!--/n--> in the main model and <!--n:win_gvi_adjusted_reserve_ols_clustered_b-->-0.022<!--/n--> <!--n:win_gvi_adjusted_reserve_ols_clustered_ci-->[-0.108, +0.065]<!--/n--> with
+  images weighted equally and undeveloped "reserve site" land controlled for.
+* Island-wide, density alone predicts little: held-out R² is <!--n:isl_building_share_cv_density-->0.11<!--/n--> for building share and
+  <!--n:isl_gvi_cv_density-->0.01<!--/n--> for GVI (<!--n:win_building_share_cv_density-->0.28<!--/n--> and <!--n:win_gvi_cv_density-->0.13<!--/n--> in the window).
 * Limits: density is *planned* plot ratio, not built floor area; photos are dashcam-heavy
   and not a random sample; everything is association. **The perception survey has not been
   run**, so whether greenery softens density is still an open question.
