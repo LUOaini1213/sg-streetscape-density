@@ -50,7 +50,10 @@ def main() -> None:
     date = re.search(r'^date:\s*"(.*)"', meta, re.M).group(1)
     head = f"<h1>{title}</h1><p class='author'>{author} &middot; {date}</p>"
     html = head + body
-    n = html_to_pdf(html, Path("docs/paper.pdf"), Path("."))
+    # Story shrinks an image into whatever is left of a page; start the last figure on a new one
+    i = html.rindex("<figure")
+    paged = html[:i] + '<figure style="page-break-before: always"' + html[i + len("<figure"):]
+    n = html_to_pdf(paged, Path("docs/paper.pdf"), Path("."))
     # Pages serves docs/ only: copy the figures next to the HTML version
     Path("docs/figures").mkdir(exist_ok=True)
     for f in Path("figures").glob("*.png"):

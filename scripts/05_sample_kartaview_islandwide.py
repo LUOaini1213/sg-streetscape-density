@@ -48,7 +48,8 @@ def query(lat: float, lng: float) -> list:
         except (requests.RequestException, ValueError, KeyError):
             pass
         time.sleep(3 * (attempt + 1))
-    return []
+    # never cache a failed query as "no photos here": stop, and resume from the cache on rerun
+    raise RuntimeError(f"KartaView API failed 5 times at {lat},{lng}; rerun to resume")
 
 
 def main() -> None:

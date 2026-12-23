@@ -2,7 +2,22 @@
 
 How do street-level greenery, sky and building façades vary with built density
 in Singapore, and how would we test whether greenery makes density *feel*
-softer? This repository takes three steps:
+softer? Main findings and limits:
+
+* Re-running the dataset's segmentation on <!--n:agree_n-->477<!--/n--> photos reproduces its green view
+  index (GVI; Lin's CCC <!--n:agree_gvi_gs_vs_m2f_ccc-->0.993<!--/n-->) and sky view index (<!--n:agree_svi_gs_vs_m2f_ccc-->0.999<!--/n-->).
+* Island-wide, one log unit more planned floor area goes with <!--n:isl_building_share_adjusted_b-->+0.067<!--/n--> building
+  share and <!--n:isl_gvi_adjusted_b-->-0.053<!--/n--> GVI in view (adjusted). Sky view shows no clear adjusted association.
+* In the dataset's own ~2.4 km window the GVI slope depends on the model: it is
+  <!--n:win_gvi_adjusted_b-->-0.113<!--/n--> in the main model and <!--n:win_gvi_adjusted_reserve_ols_clustered_b-->-0.022<!--/n--> <!--n:win_gvi_adjusted_reserve_ols_clustered_ci-->[-0.108, +0.065]<!--/n--> with
+  images weighted equally and undeveloped "reserve site" land controlled for.
+* Island-wide, density alone predicts little: held-out R² is <!--n:isl_building_share_cv_density-->0.11<!--/n--> for building share and
+  <!--n:isl_gvi_cv_density-->0.01<!--/n--> for GVI (<!--n:win_building_share_cv_density-->0.28<!--/n--> and <!--n:win_gvi_cv_density-->0.13<!--/n--> in the window).
+* Limits: density is *planned* plot ratio, not built floor area; photos are dashcam-heavy
+  and not a random sample; everything is association. **The perception survey has not been
+  run**, so whether greenery softens density is still an open question.
+
+The repository takes three steps:
 
 1. **Reproduce the dataset values, then extend coverage.** We re-segmented
    Global Streetscapes images with our own GPU run and checked our values
@@ -27,8 +42,12 @@ softer? This repository takes three steps:
 * Map and survey demo (GitHub Pages): <https://luoaini1213.github.io/sg-streetscape-density/>
 * Write-up (PDF): [`docs/paper.pdf`](docs/paper.pdf); survey protocol: [`docs/protocol.md`](docs/protocol.md)
 
-Every result number below sits inside an `<!--n:key-->` tag. CI recomputes it
-from the committed `outputs/` (`python -m scripts.check_numbers`).
+Every result number below sits inside an `<!--n:key-->` tag. CI compares it with
+the committed `outputs/*.json` (`python -m scripts.check_numbers`), and
+`tests/test_outputs.py` recomputes the agreement statistics, the Tier B slopes, the
+cross-validation and the candidate counts from the committed CSV tables. The Tier A
+image-level models need the Global Streetscapes rows, and the power grid is slow, so
+CI does not recompute those two.
 
 ## Data and what was actually accessible
 
@@ -46,7 +65,7 @@ What we found on access:
   <!--n:gs_sg_images-->22,327<!--/n--> Singapore images
   (<!--n:gs_kv_images-->9,977<!--/n--> KartaView,
   <!--n:gs_mly_images-->12,350<!--/n--> Mapillary) fall inside a ~2.4 × 2.4 km
-  box around the city reference point (1.30 N, 103.80 E). That box spans
+  box (1.296–1.318 N, 103.799–103.821 E). That box spans
   Tanglin, Queenstown and Bukit Timah. The density link on the dataset's own
   attributes ("Tier A") is therefore local: it contrasts landed-housing
   Tanglin with high-rise Queenstown and Holland. The island-wide KartaView
@@ -58,8 +77,8 @@ What we found on access:
   share-alike and CC BY-SA 4.0 are not mutually compatible, which would make a
   combined redistributable cell table awkward. All density inputs therefore
   come from the Singapore Open Data Licence, which only asks for attribution.
-  Global Streetscapes' own OSM road-class field is used as a model covariate
-  but is not republished.
+  Global Streetscapes' own OSM road-class field is used as a model covariate;
+  only its share of major-road images per cell appears in `outputs/window_cells.csv`.
 * Two quirks of the dataset matter for anyone reusing it:
   * Its `datetime_local` column for KartaView rows equals KartaView's UTC
     `shotDate`, while its `hour` column is local.
@@ -91,9 +110,8 @@ ones. Bias is ours minus the dataset's; MAE is in index units.
 How to read the table:
 
 * With the same label set, our run reproduces the provided indices almost
-  exactly (Lin's CCC). The small residual differences are what you would
-  expect from our 1280×720 thumbnails versus the dataset's full-resolution
-  input.
+  exactly (Lin's CCC). We used 1280×720 thumbnails, not the full-resolution
+  input, which may explain the small residual differences; we did not test this.
 * GVI and SVI are robust to the choice of model.
 * Building share is not. SegFormer/Cityscapes calls more pixels "building"
   (bias above), so building-share values from different models should not be
@@ -102,20 +120,21 @@ How to read the table:
 ### 2. Density link
 
 **Tier A: Global Streetscapes window** (provided attributes,
-<!--n:win_images_used-->22,104<!--/n--> daytime images in
+<!--n:win_images_used-->22,104<!--/n--> daytime images from 2015 or later, not rated "very poor", in
 <!--n:win_cells-->110<!--/n--> cells with ≥ 5 images each). The density proxy
 is log(1 + GFA intensity), where GFA intensity = Σ(parcel GPR × parcel area)
 within a cell ÷ cell area. Landed-housing parcels ("LND") are assigned GPR 1.4.
-Parcels marked "EVA" (evaluated case by case) or "SDP" contribute nothing. The
+Parcels marked "EVA" (evaluated case by case) or "SDP" contribute nothing, and
+that includes some residential land. The
 table gives the coefficient on that proxy (95% CI). The adjusted models control
 for park/open-space and residential land shares, walking vs driving platform,
 source, side view, major road and year.
 
 | outcome | mixed model, density only | mixed model, adjusted | adjusted, landed parcels excluded | adjusted, image-level OLS with cell-clustered SEs |
 |---|---|---|---|---|
-| GVI | <!--n:win_gvi_density_only_b-->-0.123<!--/n--> <!--n:win_gvi_density_only_ci-->[-0.173, -0.073]<!--/n--> | <!--n:win_gvi_adjusted_b-->-0.080<!--/n--> <!--n:win_gvi_adjusted_ci-->[-0.139, -0.021]<!--/n--> | <!--n:win_gvi_adjusted_nolanded_b-->-0.064<!--/n--> <!--n:win_gvi_adjusted_nolanded_ci-->[-0.108, -0.020]<!--/n--> | <!--n:win_gvi_adjusted_ols_clustered_b-->-0.009<!--/n--> <!--n:win_gvi_adjusted_ols_clustered_ci-->[-0.089, +0.071]<!--/n--> |
-| SVI | <!--n:win_svi_density_only_b-->+0.000<!--/n--> <!--n:win_svi_density_only_ci-->[-0.027, +0.027]<!--/n--> | <!--n:win_svi_adjusted_b-->-0.012<!--/n--> <!--n:win_svi_adjusted_ci-->[-0.045, +0.021]<!--/n--> | <!--n:win_svi_adjusted_nolanded_b-->-0.011<!--/n--> <!--n:win_svi_adjusted_nolanded_ci-->[-0.036, +0.014]<!--/n--> | <!--n:win_svi_adjusted_ols_clustered_b-->-0.027<!--/n--> <!--n:win_svi_adjusted_ols_clustered_ci-->[-0.073, +0.018]<!--/n--> |
-| Building share | <!--n:win_building_share_density_only_b-->+0.085<!--/n--> <!--n:win_building_share_density_only_ci-->[+0.060, +0.109]<!--/n--> | <!--n:win_building_share_adjusted_b-->+0.063<!--/n--> <!--n:win_building_share_adjusted_ci-->[+0.033, +0.092]<!--/n--> | <!--n:win_building_share_adjusted_nolanded_b-->+0.050<!--/n--> <!--n:win_building_share_adjusted_nolanded_ci-->[+0.028, +0.072]<!--/n--> | <!--n:win_building_share_adjusted_ols_clustered_b-->+0.034<!--/n--> <!--n:win_building_share_adjusted_ols_clustered_ci-->[-0.005, +0.073]<!--/n--> |
+| GVI | <!--n:win_gvi_density_only_b-->-0.123<!--/n--> <!--n:win_gvi_density_only_ci-->[-0.173, -0.073]<!--/n--> | <!--n:win_gvi_adjusted_b-->-0.113<!--/n--> <!--n:win_gvi_adjusted_ci-->[-0.168, -0.058]<!--/n--> | <!--n:win_gvi_adjusted_nolanded_b-->-0.084<!--/n--> <!--n:win_gvi_adjusted_nolanded_ci-->[-0.125, -0.042]<!--/n--> | <!--n:win_gvi_adjusted_ols_clustered_b-->-0.089<!--/n--> <!--n:win_gvi_adjusted_ols_clustered_ci-->[-0.177, -0.000]<!--/n--> |
+| SVI | <!--n:win_svi_density_only_b-->+0.000<!--/n--> <!--n:win_svi_density_only_ci-->[-0.027, +0.027]<!--/n--> | <!--n:win_svi_adjusted_b-->-0.000<!--/n--> <!--n:win_svi_adjusted_ci-->[-0.030, +0.030]<!--/n--> | <!--n:win_svi_adjusted_nolanded_b-->-0.005<!--/n--> <!--n:win_svi_adjusted_nolanded_ci-->[-0.028, +0.018]<!--/n--> | <!--n:win_svi_adjusted_ols_clustered_b-->+0.000<!--/n--> <!--n:win_svi_adjusted_ols_clustered_ci-->[-0.037, +0.037]<!--/n--> |
+| Building share | <!--n:win_building_share_density_only_b-->+0.085<!--/n--> <!--n:win_building_share_density_only_ci-->[+0.060, +0.109]<!--/n--> | <!--n:win_building_share_adjusted_b-->+0.078<!--/n--> <!--n:win_building_share_adjusted_ci-->[+0.050, +0.107]<!--/n--> | <!--n:win_building_share_adjusted_nolanded_b-->+0.060<!--/n--> <!--n:win_building_share_adjusted_nolanded_ci-->[+0.039, +0.081]<!--/n--> | <!--n:win_building_share_adjusted_ols_clustered_b-->+0.064<!--/n--> <!--n:win_building_share_adjusted_ols_clustered_ci-->[+0.021, +0.107]<!--/n--> |
 
 **Tier B: island-wide** (our Mask2Former values on
 <!--n:isl_images-->2,580<!--/n--> KartaView photos in
@@ -134,23 +153,29 @@ source, side view, major road and year.
 
 The models are image-level OLS with SEs clustered by 2 km block
 (<!--n:isl_blocks-->168<!--/n--> blocks). The adjusted model adds HDB footprint
-coverage, park, residential and road land shares, and year.
+coverage, park, residential and road land shares, and year. The last column drops
+<!--n:isl_reuploads-->114<!--/n--> photos that repeat another photo's timestamp and coordinates under a
+second sequence id, and <!--n:isl_non_street-->77<!--/n--> that are not street views (<!--n:isl_tunnel-->43<!--/n--> tunnel,
+<!--n:isl_car_park-->26<!--/n--> covered car park, <!--n:isl_indoor-->8<!--/n--> indoor or unusable). The second group was labelled
+by eye among the 133 photos with GVI ≤ 0.10 and SVI ≤ 0.02, so others may remain
+(`data/derived/island_non_street.csv`).
 
-| outcome | density only | adjusted |
-|---|---|---|
-| GVI | <!--n:isl_gvi_density_only_b-->-0.064<!--/n--> <!--n:isl_gvi_density_only_ci-->[-0.090, -0.038]<!--/n--> | <!--n:isl_gvi_adjusted_b-->-0.060<!--/n--> <!--n:isl_gvi_adjusted_ci-->[-0.088, -0.032]<!--/n--> |
-| SVI | <!--n:isl_svi_density_only_b-->-0.046<!--/n--> <!--n:isl_svi_density_only_ci-->[-0.072, -0.020]<!--/n--> | <!--n:isl_svi_adjusted_b-->-0.015<!--/n--> <!--n:isl_svi_adjusted_ci-->[-0.052, +0.022]<!--/n--> |
-| Building share | <!--n:isl_building_share_density_only_b-->+0.104<!--/n--> <!--n:isl_building_share_density_only_ci-->[+0.082, +0.127]<!--/n--> | <!--n:isl_building_share_adjusted_b-->+0.068<!--/n--> <!--n:isl_building_share_adjusted_ci-->[+0.040, +0.096]<!--/n--> |
+| outcome | density only | adjusted | adjusted, repeats and non-street photos dropped |
+|---|---|---|---|
+| GVI | <!--n:isl_gvi_density_only_b-->-0.064<!--/n--> <!--n:isl_gvi_density_only_ci-->[-0.090, -0.038]<!--/n--> | <!--n:isl_gvi_adjusted_b-->-0.053<!--/n--> <!--n:isl_gvi_adjusted_ci-->[-0.081, -0.024]<!--/n--> | <!--n:isl_gvi_adjusted_clean_b-->-0.056<!--/n--> <!--n:isl_gvi_adjusted_clean_ci-->[-0.083, -0.029]<!--/n--> |
+| SVI | <!--n:isl_svi_density_only_b-->-0.046<!--/n--> <!--n:isl_svi_density_only_ci-->[-0.072, -0.020]<!--/n--> | <!--n:isl_svi_adjusted_b-->-0.017<!--/n--> <!--n:isl_svi_adjusted_ci-->[-0.051, +0.017]<!--/n--> | <!--n:isl_svi_adjusted_clean_b-->-0.018<!--/n--> <!--n:isl_svi_adjusted_clean_ci-->[-0.052, +0.017]<!--/n--> |
+| Building share | <!--n:isl_building_share_density_only_b-->+0.104<!--/n--> <!--n:isl_building_share_density_only_ci-->[+0.082, +0.127]<!--/n--> | <!--n:isl_building_share_adjusted_b-->+0.067<!--/n--> <!--n:isl_building_share_adjusted_ci-->[+0.041, +0.094]<!--/n--> | <!--n:isl_building_share_adjusted_clean_b-->+0.066<!--/n--> <!--n:isl_building_share_adjusted_clean_ci-->[+0.036, +0.096]<!--/n--> |
 
 **Out-of-sample check (spatially blocked 5-fold CV, R², mean of 10 fold
 assignments).** Whole blocks are held out: 500 m blocks for Tier A
-(<!--n:win_blocks-->35<!--/n--> blocks) and 2 km blocks for Tier B.
+(<!--n:win_blocks-->35<!--/n--> blocks) and 2 km blocks for Tier B. "Density" is two
+proxies here: log(1 + GFA intensity) and HDB footprint coverage.
 
 | outcome | A: density | A: controls | A: both | B: density | B: controls | B: both |
 |---|---|---|---|---|---|---|
-| GVI | <!--n:win_gvi_cv_density-->0.13<!--/n--> | <!--n:win_gvi_cv_controls-->0.37<!--/n--> | <!--n:win_gvi_cv_density_controls-->0.37<!--/n--> | <!--n:isl_gvi_cv_density-->0.01<!--/n--> | <!--n:isl_gvi_cv_controls-->0.01<!--/n--> | <!--n:isl_gvi_cv_density_controls-->0.04<!--/n--> |
-| SVI | <!--n:win_svi_cv_density-->-0.07<!--/n--> | <!--n:win_svi_cv_controls-->0.12<!--/n--> | <!--n:win_svi_cv_density_controls-->0.09<!--/n--> | <!--n:isl_svi_cv_density-->0.04<!--/n--> | <!--n:isl_svi_cv_controls-->0.09<!--/n--> | <!--n:isl_svi_cv_density_controls-->0.09<!--/n--> |
-| Building share | <!--n:win_building_share_cv_density-->0.28<!--/n--> | <!--n:win_building_share_cv_controls-->0.32<!--/n--> | <!--n:win_building_share_cv_density_controls-->0.39<!--/n--> | <!--n:isl_building_share_cv_density-->0.11<!--/n--> | <!--n:isl_building_share_cv_controls-->0.07<!--/n--> | <!--n:isl_building_share_cv_density_controls-->0.12<!--/n--> |
+| GVI | <!--n:win_gvi_cv_density-->0.13<!--/n--> | <!--n:win_gvi_cv_controls-->0.32<!--/n--> | <!--n:win_gvi_cv_density_controls-->0.36<!--/n--> | <!--n:isl_gvi_cv_density-->0.01<!--/n--> | <!--n:isl_gvi_cv_controls-->0.03<!--/n--> | <!--n:isl_gvi_cv_density_controls-->0.05<!--/n--> |
+| SVI | <!--n:win_svi_cv_density-->-0.07<!--/n--> | <!--n:win_svi_cv_controls-->0.15<!--/n--> | <!--n:win_svi_cv_density_controls-->0.12<!--/n--> | <!--n:isl_svi_cv_density-->0.04<!--/n--> | <!--n:isl_svi_cv_controls-->0.10<!--/n--> | <!--n:isl_svi_cv_density_controls-->0.10<!--/n--> |
+| Building share | <!--n:win_building_share_cv_density-->0.28<!--/n--> | <!--n:win_building_share_cv_controls-->0.20<!--/n--> | <!--n:win_building_share_cv_density_controls-->0.36<!--/n--> | <!--n:isl_building_share_cv_density-->0.11<!--/n--> | <!--n:isl_building_share_cv_controls-->0.08<!--/n--> | <!--n:isl_building_share_cv_density_controls-->0.12<!--/n--> |
 
 ![density vs GVI](figures/density_gvi.png)
 
@@ -158,30 +183,37 @@ What the density results say, and where confounding enters:
 
 * **Building share rises with planned density** in both tiers. **GVI falls
   with density** in the Tier A mixed model and in the Tier B adjusted model.
-  SVI shows no adjusted association in either tier.
+  SVI shows no clear adjusted association in either tier: the intervals cross zero.
 * **The associations are clear but explain little.** In Tier B, cell means
   rest on one or two photos. Held-out R² for density alone is
   <!--n:isl_building_share_cv_density-->0.11<!--/n--> for building share and
   <!--n:isl_gvi_cv_density-->0.01<!--/n--> for GVI, so density is a weak
   predictor of any single street view even where the slope is
   well-estimated.
-* **Park land is the main confounder.** The density proxy and park/open-space
-  share correlate at r = <!--n:win_corr_park-->-0.69<!--/n--> (Tier A) and
-  <!--n:isl_corr_park-->-0.43<!--/n--> (Tier B). Park cells carry no GPR, so
-  "density" and "greenery" are partly the same map read twice. That is why
-  the controls do most of the out-of-sample work in Tier A.
-* **How images are weighted changes the GVI result.** The Tier A mixed model
-  weights cells roughly equally, while image-level OLS weights the heavily
-  photographed cells. The GVI–density slope is clearly negative in the
-  former and indistinguishable from zero in the latter.
-* **Sampling is not random.** Images come from volunteers' dashcams and
-  phones, concentrated on main roads and in a few years. Source, platform and
+* **Park land is a strong confounder.** The density proxy and park/open-space
+  share correlate at r = <!--n:win_corr_park-->-0.56<!--/n--> (Tier A) and
+  <!--n:isl_corr_park-->-0.32<!--/n--> (Tier B). Park cells carry no GPR, so
+  "density" and "greenery" are partly the same map read twice. In Tier A,
+  though, most of what the controls add for GVI is about the photo and not the land:
+  platform, source, side view and major road alone reach R² <!--n:win_gvi_cv_view_controls-->0.32<!--/n-->, against
+  <!--n:win_gvi_cv_controls-->0.32<!--/n--> for all controls.
+* **The Tier A slopes depend on image weights and on undeveloped land.** The
+  mixed model weights cells roughly equally, while image-level OLS weights the
+  heavily photographed cells. Adding the share of "reserve site" land (use not yet
+  decided) as a control takes the GVI slope from <!--n:win_gvi_adjusted_b-->-0.113<!--/n--> <!--n:win_gvi_adjusted_ci-->[-0.168, -0.058]<!--/n--> to
+  <!--n:win_gvi_adjusted_reserve_b-->-0.089<!--/n--> <!--n:win_gvi_adjusted_reserve_ci-->[-0.147, -0.031]<!--/n--> in the mixed model, and from
+  <!--n:win_gvi_adjusted_ols_clustered_b-->-0.089<!--/n--> <!--n:win_gvi_adjusted_ols_clustered_ci-->[-0.177, -0.000]<!--/n--> to <!--n:win_gvi_adjusted_reserve_ols_clustered_b-->-0.022<!--/n--> <!--n:win_gvi_adjusted_reserve_ols_clustered_ci-->[-0.108, +0.065]<!--/n--> in the
+  image-level OLS. Building share in that OLS becomes <!--n:win_building_share_adjusted_reserve_ols_clustered_b-->+0.039<!--/n--> <!--n:win_building_share_adjusted_reserve_ols_clustered_ci-->[-0.002, +0.079]<!--/n-->.
+  In Tier B the same control changes little (GVI <!--n:isl_gvi_adjusted_reserve_b-->-0.062<!--/n--> <!--n:isl_gvi_adjusted_reserve_ci-->[-0.090, -0.033]<!--/n-->).
+* **Sampling is not random.** Images come from crowdsourcing platforms and are
+  concentrated on main roads and in a few years. One fleet-mapping account took
+  <!--n:gs_kv_top_account-->83%<!--/n--> of the dataset's KartaView photos here. Source, platform and
   year are adjusted for, but the selection itself cannot be adjusted away.
 * **Spatial dependence remains.** Residual Moran's I of the cell-level OLS
-  (k = 6 nearest cells) is <!--n:win_gvi_moran-->-0.02<!--/n--> (GVI) and
-  <!--n:win_svi_moran-->0.22<!--/n--> (SVI, permutation
+  (k = 6 nearest cells) is <!--n:win_gvi_moran-->-0.00<!--/n--> (GVI) and
+  <!--n:win_svi_moran-->0.20<!--/n--> (SVI, permutation
   p = <!--n:win_svi_moran_p-->0.002<!--/n-->) in Tier A, and
-  <!--n:isl_gvi_moran-->0.12<!--/n--> (GVI) and
+  <!--n:isl_gvi_moran-->0.11<!--/n--> (GVI) and
   <!--n:isl_svi_moran-->0.15<!--/n--> (SVI) in Tier B. Unmodelled spatial
   structure, such as street orientation and canopy over particular roads,
   is why Tier B SEs are clustered by 2 km block and CV holds out whole
@@ -200,6 +232,9 @@ the high-density median.
 * Tier B: <!--n:isl_soft_n-->110<!--/n--> of <!--n:isl_soft_hi-->467<!--/n-->
   high-density cells qualify (`outputs/softened_candidates.csv`, ringed dots
   on the Pages map).
+* These counts are not evidence of softening. About half of any group of cells sits
+  above a fitted line, and the sky filter halves that again: <!--n:isl_soft_indep-->118<!--/n--> Tier B cells
+  would qualify if the two filters were unrelated.
 
 These are leads for precedent studies to inspect by eye, not established
 precedents. A Tier B candidate rests on one or two photos and can simply be a
@@ -215,7 +250,7 @@ view across a park edge.
   implemented in `ssd/pairwise.py`, tested on simulated respondents, and
   recover the simulated utilities (tests).
 * Power was simulated for the planned two-stage analysis (BT scores → OLS on
-  z(GVI) + z(density)), at two levels of scene-level appeal not explained by
+  z(GVI) + z(density); the z(SVI) term of the protocol is not simulated), at two levels of scene-level appeal not explained by
   GVI or density (SD 0.5 and 1.0 on the logit scale), 200 simulated studies
   per cell:
 
@@ -232,8 +267,10 @@ view across a park edge.
 
 ![power](figures/power.png)
 
-Power barely grows with respondents. The 40 scenes' own unexplained appeal,
-which every respondent shares, is the binding constraint. For example, at
+Each cell of the table has a simulation error of up to about ±7 points (95%).
+Power grows slowly with respondents at SD 0.5 and not visibly at SD 1.0. The 40
+scenes' own unexplained appeal, which every respondent shares, is the binding
+constraint. For example, at
 scene-level SD 1.0, β = 0.35 is detected only
 <!--n:power_e35_n100_s10-->49%<!--/n--> of the time with 100 respondents. The
 protocol therefore plans to enlarge the stimulus set (and re-simulate)
@@ -269,13 +306,16 @@ CI (GitHub Actions, CPU only) runs four checks:
   `scripts/mutation_check.py` and requires the tests to catch every one.
 
 The KartaView API returns the current state of the platform, so rerunning
-step 05 later can give a slightly different sample. `data/raw/kv_api_cache.jsonl`
-records the responses we used, but it is not committed.
+step 05 later can give a slightly different sample, and it overwrites the committed
+`data/derived/kv_islandwide_sample.csv`. `data/raw/kv_api_cache.jsonl`
+records the responses we used, but it is not committed. Steps 07 and 09 reuse the
+committed `data/derived/*_density.parquet`; delete those two files to rebuild the
+density table from the downloads. Step 12 also needs `pandoc` on the PATH.
 
 ## Licences and attribution
 
 * **Code:** MIT (`LICENSE`).
-* **Derived data** in `outputs/`, `docs/data/` and `docs/survey/`:
+* **Derived data** in `outputs/`, `data/derived/`, `docs/data/` and `docs/survey/`:
   **CC BY-SA 4.0**, as required by the share-alike terms of Global
   Streetscapes and KartaView.
   * Attribution: Global Streetscapes, Hou Y., Quintana M., Khomiakov M.,

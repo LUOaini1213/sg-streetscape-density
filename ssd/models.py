@@ -51,8 +51,11 @@ def mixed_model(df: pd.DataFrame, formula: str, group: str) -> dict:
         warnings.simplefilter("ignore")
         # default optimiser chain (bfgs -> ...); 'lbfgs' alone failed to give a PD Hessian here
         m = smf.mixedlm(formula, df, groups=df[group]).fit(reml=True)
-        if not m.converged:
-            m = smf.mixedlm(formula, df, groups=df[group]).fit(reml=True, method="powell")
+        # The gradient optimiser sometimes stops short of the REML maximum while still reporting
+        # convergence, which shifts the CI. Fit again without gradients; keep the higher likelihood.
+        alt = smf.mixedlm(formula, df, groups=df[group]).fit(reml=True, method="powell")
+        if alt.converged and (not m.converged or alt.llf > m.llf):
+            m = alt
     ci = m.conf_int()
     fe = [k for k in m.fe_params.index]
     return {"params": {k: float(m.fe_params[k]) for k in fe},

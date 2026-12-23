@@ -37,7 +37,7 @@ def overlay_shares(cells: gpd.GeoDataFrame, polys: gpd.GeoDataFrame) -> gpd.GeoD
 
 def landuse_metrics(cells: gpd.GeoDataFrame, lu: gpd.GeoDataFrame, landed: float | None = LANDED_GPR) -> pd.DataFrame:
     """Per cell: area-weighted mean GPR over parcels with a numeric GPR, coverage of
-    those parcels, and land-use shares (residential, park/open space, road)."""
+    those parcels, and land-use shares (residential, park/open space, reserve site, road)."""
     lu = lu.copy()
     lu["gpr"] = lu["GPR"].map(lambda v: parse_gpr(v, landed))
     pieces = overlay_shares(cells, lu[["LU_DESC", "gpr", "geometry"]])
@@ -52,11 +52,13 @@ def landuse_metrics(cells: gpd.GeoDataFrame, lu: gpd.GeoDataFrame, landed: float
         "gfa_intensity": g.f.sum() / area,
     })
     desc = pieces.LU_DESC.fillna("").str.upper()
-    for name, pat in {"res_share": "RESIDENTIAL", "park_share": "PARK|OPEN SPACE|RESERVE SITE|NATURE",
-                      "road_share_lu": "^ROAD"}.items():
+    # exact names for parks: a bare "PARK" also matches BUSINESS PARK, and RESERVE SITE is
+    # land whose use is not yet decided, not green space
+    for name, pat in {"res_share": "RESIDENTIAL", "park_share": "^(?:PARK|OPEN SPACE)$",
+                      "reserve_share": "^RESERVE SITE$", "road_share_lu": "^ROAD"}.items():
         out[name] = pieces[desc.str.contains(pat)].groupby("cell").a.sum() / area
     out = out.reindex(area.index)
-    fill = ["gpr_area_share", "gfa_intensity", "res_share", "park_share", "road_share_lu"]
+    fill = ["gpr_area_share", "gfa_intensity", "res_share", "park_share", "reserve_share", "road_share_lu"]
     out[fill] = out[fill].fillna(0.0)
     return out
 
